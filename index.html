@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0e11">
+<title>StockFlow — Estoque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Source+Sans+3:wght@300;400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b0e11;
+  --surface: #131719;
+  --surface-2: #1a1f23;
+  --surface-3: #22282d;
+  --border: #2a3138;
+  --accent: #3ecf8e;
+  --accent-bright: #5fffaa;
+  --accent-dim: #2a8c60;
+  --accent-glow: rgba(62,207,142,0.12);
+  --danger: #ff6b6b;
+  --danger-bright: #ff8f8f;
+  --warning: #ffc542;
+  --warning-bright: #ffd56e;
+  --info: #6db3ff;
+  --info-bright: #8fc5ff;
+  --purple: #b98aff;
+  --pink: #ff7eb3;
+  --cyan: #5be8d8;
+  --text: #f0f2ef;
+  --text-muted: #9aa5b4;
+  --text-dim: #5f6b78;
+  --label: #82d6b4;
+  --label-alt: #7cb8f0;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.35);
+  --transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --bottom-nav-h: 64px;
+  --topbar-h: 56px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html { font-size: 15px; scroll-behavior: smooth; }
+
+body {
+  font-family: 'Source Sans 3', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  padding-bottom: calc(var(--bottom-nav-h) + var(--safe-bottom));
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 16px;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  backdrop-filter: blur(12px);
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar-brand h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.2rem;
+  color: var(--accent-bright);
+  text-shadow: 0 0 18px rgba(62,207,142,0.3);
+}
+
+.topbar-date {
+  font-size: 0.72rem;
+  color: var(--cyan);
+  font-family: 'JetBrains Mono', monospace;
+  text-align: right;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  height: calc(var(--bottom-nav-h) + var(--safe-bottom));
+  padding-bottom: var(--safe-bottom);
+  display: flex;
+  align-items: stretch;
+}
+
+.nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  border: none;
+  background: none;
+  color: var(--text-dim);
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: color var(--transition);
+  position: relative;
+}
+
+.nav-item svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.8;
+  transition: all var(--transition);
+}
+
+.nav-item.active {
+  color: var(--accent-bright);
+}
+
+.nav-item.active svg {
+  filter: drop-shadow(0 0 8px rgba(62,207,142,0.5));
+  stroke: var(--accent-bright);
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 2.5px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 0 10px rgba(62,207,142,0.4);
+}
+
+.content {
+  padding: 16px;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.page { display: none; }
+.page.active { display: block; animation: fadeIn 0.25s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+}
+
+.stat-card:nth-child(1)::before { background: linear-gradient(90deg, var(--accent), var(--cyan)); }
+.stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--info), var(--purple)); }
+.stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--warning), var(--pink)); }
+.stat-card:nth-child(4)::before { background: linear-gradient(90deg, var(--danger), var(--warning)); }
+
+.stat-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--label);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.stat-card:nth-child(2) .stat-label { color: var(--label-alt); }
+.stat-card:nth-child(3) .stat-label { color: var(--warning); }
+.stat-card:nth-child(4) .stat-label { color: var(--danger-bright); }
+
+.stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.stat-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.stat-sub.positive { color: var(--accent-bright); }
+.stat-sub.negative { color: var(--danger-bright); }
+
+.table-wrapper {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.table-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.table-header h3 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+}
+
+.card-item {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  border: 1px solid var(--border);
+  transition: all var(--transition);
+}
+
+.card-item:active {
+  background: var(--surface-3);
+  transform: scale(0.98);
+}
+
+.card-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.card-item-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  flex: 1;
+  margin-right: 8px;
+  color: #fff;
+}
+
+.card-item-sub {
+  font-size: 0.74rem;
+  color: var(--info);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.card-item-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 0.82rem;
+}
+
+.card-item-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.card-item-field-label {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--label);
+  font-weight: 700;
+}
+
+.card-item-field-value {
+  font-weight: 700;
+  color: #fff;
+}
+
+.card-item-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.badge-entry {
+  background: rgba(62,207,142,0.18);
+  color: var(--accent-bright);
+  box-shadow: 0 0 8px rgba(62,207,142,0.15);
+}
+
+.badge-exit {
+  background: rgba(255,107,107,0.18);
+  color: var(--danger-bright);
+  box-shadow: 0 0 8px rgba(255,107,107,0.15);
+}
+
+.badge-cat {
+  background: rgba(185,138,255,0.15);
+  color: var(--purple);
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.badge-unit {
+  background: rgba(91,232,216,0.15);
+  color: var(--cyan);
+  font-size: 0.68rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.badge-warn {
+  background: rgba(255,197,66,0.18);
+  color: var(--warning-bright);
+  box-shadow: 0 0 8px rgba(255,197,66,0.15);
+}
+
+.stock-level {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-size: 0.92rem;
+}
+
+.stock-low { color: var(--danger-bright); text-shadow: 0 0 8px rgba(255,107,107,0.3); }
+.stock-ok { color: var(--accent-bright); text-shadow: 0 0 8px rgba(62,207,142,0.3); }
+.stock-warn { color: var(--warning-bright); text-shadow: 0 0 8px rgba(255,197,66,0.3); }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+  white-space: nowrap;
+  min-height: 44px;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  color: var(--bg);
+  width: 100%;
+  box-shadow: 0 4px 16px rgba(62,207,142,0.25);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.btn-primary:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 8px rgba(62,207,142,0.3);
+}
+
+.btn-secondary {
+  background: var(--surface-3);
+  color: var(--info);
+  border: 1px solid var(--border);
+  font-weight: 600;
+}
+
+.btn-secondary:active {
+  background: var(--border);
+}
+
+.btn-danger {
+  background: rgba(255,107,107,0.15);
+  color: var(--danger-bright);
+  border: 1px solid rgba(255,107,107,0.25);
+}
+
+.btn-sm {
+  padding: 8px 14px;
+  font-size: 0.78rem;
+  min-height: 38px;
+}
+
+.btn-icon {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.btn-icon:active {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--label);
+  font-weight: 700;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  padding: 12px 14px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'Source Sans 3', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  transition: all var(--transition);
+  outline: none;
+  min-height: 48px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(62,207,142,0.15), 0 0 16px rgba(62,207,142,0.1);
+}
+
+.form-group input::placeholder {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.form-group select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236db3ff' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 40px;
+}
+
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 1000;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  animation: slideUp 0.3s ease;
+  padding-bottom: var(--safe-bottom);
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  z-index: 10;
+}
+
+.modal-head h3 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.1rem;
+  color: #fff;
+}
+
+.modal-body {
+  padding: 20px;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.toolbar-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 11px 14px 11px 40px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  outline: none;
+  transition: all var(--transition);
+  min-height: 44px;
+}
+
+.search-box input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(62,207,142,0.12);
+}
+
+.search-box input::placeholder {
+  color: var(--text-dim);
+}
+
+.search-box svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  stroke: var(--info);
+}
+
+.filter-select {
+  padding: 11px 34px 11px 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--info);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  outline: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236db3ff' stroke-width='2.5'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  min-height: 44px;
+  max-width: 48%;
+  flex-shrink: 0;
+}
+
+.filter-select:focus {
+  border-color: var(--info);
+}
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 160px;
+  padding-top: 16px;
+}
+
+.bar-group {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  justify-content: flex-end;
+}
+
+.bar {
+  width: 100%;
+  max-width: 32px;
+  border-radius: 4px 4px 0 0;
+  transition: all 0.5s ease;
+  min-height: 3px;
+}
+
+.bar-entry {
+  background: linear-gradient(to top, var(--accent), var(--accent-bright));
+  box-shadow: 0 0 8px rgba(62,207,142,0.2);
+}
+
+.bar-exit {
+  background: linear-gradient(to top, var(--danger), var(--danger-bright));
+  box-shadow: 0 0 8px rgba(255,107,107,0.2);
+}
+
+.bar-label {
+  font-size: 0.6rem;
+  color: var(--cyan);
+  text-align: center;
+  white-space: nowrap;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.bar-legend {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.legend-dot.entry {
+  background: var(--accent-bright);
+  box-shadow: 0 0 6px rgba(62,207,142,0.4);
+}
+
+.legend-dot.exit {
+  background: var(--danger-bright);
+  box-shadow: 0 0 6px rgba(255,107,107,0.4);
+}
+
+.report-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.report-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+}
+
+.report-card h4 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 0.95rem;
+  margin-bottom: 14px;
+  color: var(--purple);
+}
+
+.top-list { list-style: none; }
+
+.top-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+
+.top-list li:last-child { border-bottom: none; }
+
+.top-rank {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--purple);
+  width: 24px;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.top-name {
+  flex: 1;
+  font-weight: 700;
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff;
+}
+
+.top-qty {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.toast-container {
+  position: fixed;
+  top: calc(var(--topbar-h) + 8px);
+  left: 12px;
+  right: 12px;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toast {
+  padding: 14px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  box-shadow: var(--shadow);
+  animation: toastIn 0.3s ease, toastOut 0.3s ease 2.5s forwards;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.toast.success { border-left: 4px solid var(--accent-bright); }
+.toast.error { border-left: 4px solid var(--danger-bright); }
+.toast.info { border-left: 4px solid var(--info-bright); }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toastOut {
+  from { opacity: 1; }
+  to { opacity: 0; transform: translateY(-12px); }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--text-dim);
+}
+
+.empty-state svg {
+  width: 40px;
+  height: 40px;
+  stroke: var(--info);
+  margin-bottom: 12px;
+  opacity: 0.6;
+}
+
+.empty-state p { font-size: 0.88rem; margin-bottom: 4px; color: var(--info); font-weight: 600; }
+.empty-state small { font-size: 0.78rem; color: var(--text-muted); }
+
+.fab {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 16px);
+  right: 16px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  color: var(--bg);
+  border: none;
+  box-shadow: 0 4px 20px rgba(62,207,142,0.4);
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 90;
+  transition: all var(--transition);
+}
+
+.fab:active { transform: scale(0.88); }
+.fab.show { display: flex; }
+
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+.dash-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+
+.form-card-header {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  font-family: 'DM Serif Display', serif;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.form-card-body {
+  padding: 16px;
+}
+
+.detail-text {
+  font-size: 0.74rem;
+  color: var(--cyan);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.date-text {
+  font-size: 0.72rem;
+  color: var(--purple);
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+}
+
+@media (min-width: 600px) {
+  .stats-grid { grid-template-columns: repeat(4, 1fr); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .toolbar { flex-direction: row; flex-wrap: wrap; }
+  .toolbar-row { flex: 1; }
+  .report-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stat-value { font-size: 1.7rem; }
+  .modal { border-radius: var(--radius); max-width: 560px; max-height: 85vh; margin: auto; animation: modalIn 0.25s ease; }
+  @keyframes modalIn { from { opacity: 0; transform: scale(0.95) translateY(10px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+  .modal-overlay { align-items: center; }
+  .content { padding: 24px; }
+}
+
+@media (min-width: 900px) {
+  .dash-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+}
+
+@media print {
+  .bottom-nav, .topbar, .toolbar, .btn, .fab { display: none !important; }
+  body { background: white; color: black; padding-bottom: 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <svg width="22" height="22" fill="none" stroke="var(--accent-bright)" viewBox="0 0 24 24" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+    <h1>StockFlow</h1>
+  </div>
+  <span class="topbar-date" id="currentDate"></span>
+</div>
+
+<div class="content">
+
+  <div class="page active" id="page-dashboard">
+    <div class="stats-grid" id="dashStats"></div>
+    <div class="dash-grid">
+      <div>
+        <div class="table-wrapper">
+          <div class="table-header">
+            <h3>Últimas Movimentações</h3>
+            <button class="btn btn-secondary btn-sm" onclick="showPage('movements')">Ver todas</button>
+          </div>
+          <div id="dashMovements"></div>
+        </div>
+      </div>
+      <div>
+        <div class="report-card">
+          <h4>Estoque Baixo</h4>
+          <ul class="top-list" id="lowStockList"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="page" id="page-products">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchProducts" placeholder="Buscar produtos..." oninput="renderProducts()">
+      </div>
+      <select class="filter-select" id="filterCategory" onchange="renderProducts()">
+        <option value="">Todas categorias</option>
+      </select>
+    </div>
+    <div id="productsList"></div>
+  </div>
+
+  <div class="page" id="page-entries">
+    <div class="form-card">
+      <div class="form-card-header">Registrar Entrada</div>
+      <div class="form-card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Produto</label>
+            <select id="entryProduct"></select>
+          </div>
+          <div class="form-group">
+            <label>Quantidade</label>
+            <input type="number" id="entryQty" min="0.01" step="any" inputmode="decimal" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Fornecedor</label>
+            <input type="text" id="entrySupplier" placeholder="Nome do fornecedor">
+          </div>
+          <div class="form-group">
+            <label>Nota Fiscal</label>
+            <input type="text" id="entryInvoice" placeholder="Nº da NF">
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Observação</label>
+          <input type="text" id="entryNote" placeholder="Observação opcional">
+        </div>
+        <div class="form-actions" style="margin-top:16px">
+          <button class="btn btn-primary" onclick="registerEntry()">Registrar Entrada</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <div class="table-header"><h3>Histórico de Entradas</h3></div>
+      <div id="entriesList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-exits">
+    <div class="form-card">
+      <div class="form-card-header">Registrar Saída</div>
+      <div class="form-card-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Produto</label>
+            <select id="exitProduct"></select>
+          </div>
+          <div class="form-group">
+            <label>Quantidade</label>
+            <input type="number" id="exitQty" min="0.01" step="any" inputmode="decimal" placeholder="0">
+          </div>
+          <div class="form-group">
+            <label>Motivo</label>
+            <select id="exitReason">
+              <option value="Venda">Venda</option>
+              <option value="Devolução">Devolução ao fornecedor</option>
+              <option value="Avaria">Avaria / Perda</option>
+              <option value="Uso interno">Uso interno</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Responsável</label>
+            <input type="text" id="exitResponsible" placeholder="Nome">
+          </div>
+        </div>
+        <div class="form-group" style="margin-top:14px">
+          <label>Observação</label>
+          <input type="text" id="exitNote" placeholder="Observação opcional">
+        </div>
+        <div class="form-actions" style="margin-top:16px">
+          <button class="btn btn-primary" onclick="registerExit()">Registrar Saída</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <div class="table-header"><h3>Histórico de Saídas</h3></div>
+      <div id="exitsList"></div>
+    </div>
+  </div>
+
+  <div class="page" id="page-movements">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="searchMovements" placeholder="Buscar..." oninput="renderMovements()">
+      </div>
+      <div class="toolbar-row">
+        <select class="filter-select" id="filterMovementType" onchange="renderMovements()">
+          <option value="">Todos</option>
+          <option value="entry">Entradas</option>
+          <option value="exit">Saídas</option>
+        </select>
+        <select class="filter-select" id="filterMovementDate" onchange="renderMovements()">
+          <option value="">Todo período</option>
+          <option value="today">Hoje</option>
+          <option value="week">Semana</option>
+          <option value="month">Mês</option>
+        </select>
+      </div>
+      <button class="btn btn-secondary" onclick="exportCSV()" style="width:100%">
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Exportar CSV
+      </button>
+    </div>
+    <div id="movementsList"></div>
+  </div>
+
+  <div class="page" id="page-reports">
+    <div class="stats-grid" id="reportStats"></div>
+    <div class="report-cards">
+      <div class="report-card">
+        <h4>Movimentações (7 dias)</h4>
+        <div class="bar-legend">
+          <div class="legend-item"><div class="legend-dot entry"></div> Entradas</div>
+          <div class="legend-item"><div class="legend-dot exit"></div> Saídas</div>
+        </div>
+        <div class="bar-chart" id="chartDaily"></div>
+      </div>
+      <div class="report-card">
+        <h4>Valor por Categoria</h4>
+        <div id="categoryReport"></div>
+      </div>
+      <div class="report-card">
+        <h4>Top 5 — Entradas</h4>
+        <ul class="top-list" id="topEntries"></ul>
+      </div>
+      <div class="report-card">
+        <h4>Top 5 — Saídas</h4>
+        <ul class="top-list" id="topExits"></ul>
+      </div>
+      <div class="report-card">
+        <h4>Composição do Estoque</h4>
+        <div id="stockValueReport"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="fab" id="fabBtn" onclick="fabAction()">
+  <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+</button>
+
+<nav class="bottom-nav">
+  <button class="nav-item active" data-page="dashboard" onclick="showPage('dashboard')">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    Painel
+  </button>
+  <button class="nav-item" data-page="products" onclick="showPage('products')">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+    Produtos
+  </button>
+  <button class="nav-item" data-page="entries" onclick="showPage('entries')">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="17 13 12 8 7 13"/><line x1="12" y1="8" x2="12" y2="21"/><path d="M21 16v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+    Entradas
+  </button>
+  <button class="nav-item" data-page="exits" onclick="showPage('exits')">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><polyline points="7 11 12 16 17 11"/><line x1="12" y1="16" x2="12" y2="3"/><path d="M21 16v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+    Saídas
+  </button>
+  <button class="nav-item" data-page="reports" onclick="showPage('reports')">
+    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Relatórios
+  </button>
+</nav>
+
+<div class="modal-overlay" id="productModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="productModalTitle">Novo Produto</h3>
+      <button class="btn-icon" onclick="closeProductModal()">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editProductId">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Código</label>
+          <input type="text" id="prodCode" placeholder="PRD-001">
+        </div>
+        <div class="form-group">
+          <label>Nome</label>
+          <input type="text" id="prodName" placeholder="Nome do produto">
+        </div>
+        <div class="form-group">
+          <label>Categoria</label>
+          <input type="text" id="prodCategory" placeholder="Ex: Eletrônicos" list="categoryList">
+          <datalist id="categoryList"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Unidade de Medida</label>
+          <select id="prodUnit">
+            <option value="un">Unidade (un)</option>
+            <option value="m">Metro (m)</option>
+            <option value="kg">Quilograma (kg)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Preço (R$)</label>
+          <input type="number" id="prodPrice" min="0" step="0.01" inputmode="decimal" placeholder="0.00">
+        </div>
+        <div class="form-group">
+          <label id="prodStockLabel">Estoque Atual</label>
+          <input type="number" id="prodStock" min="0" step="any" inputmode="decimal" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label id="prodMinStockLabel">Estoque Mínimo</label>
+          <input type="number" id="prodMinStock" min="0" step="any" inputmode="decimal" placeholder="0">
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:14px">
+        <label>Descrição</label>
+        <input type="text" id="prodDesc" placeholder="Descrição (opcional)">
+      </div>
+      <div class="form-actions" style="margin-top:16px">
+        <button class="btn btn-primary" onclick="saveProduct()">Salvar Produto</button>
+        <button class="btn btn-secondary" onclick="closeProductModal()">Cancelar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+const DB_KEY = 'stockflow_data';
+
+const UNIT_MAP = {
+  un: { label: 'Unidade', short: 'un', format: v => Number(v).toLocaleString('pt-BR') },
+  m:  { label: 'Metro',   short: 'm',  format: v => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
+  kg: { label: 'Quilograma', short: 'kg', format: v => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) }
+};
+
+function unitInfo(u) {
+  return UNIT_MAP[u] || UNIT_MAP.un;
+}
+
+function formatStock(val, unit) {
+  return unitInfo(unit).format(val) + ' ' + unitInfo(unit).short;
+}
+
+function loadData() {
+  try { const r = localStorage.getItem(DB_KEY); if (r) return JSON.parse(r); } catch(e) {}
+  return { products: [], movements: [], nextProductId: 1, nextMovementId: 1 };
+}
+
+function save(d) { localStorage.setItem(DB_KEY, JSON.stringify(d)); }
+
+let db = loadData();
+
+if (db.products.length === 0) {
+  const demos = [
+    { code:'PRD-001', name:'Notebook Dell Inspiron', category:'Eletrônicos', unit:'un', price:4299.90, stock:24, minStock:5, desc:'i7 16GB 512SSD' },
+    { code:'PRD-002', name:'Mouse Logitech MX Master', category:'Periféricos', unit:'un', price:349.90, stock:85, minStock:20, desc:'Wireless' },
+    { code:'PRD-003', name:'Teclado Keychron K2', category:'Periféricos', unit:'un', price:599.00, stock:42, minStock:10, desc:'Mecânico wireless' },
+    { code:'PRD-004', name:'Monitor LG 27" 4K', category:'Eletrônicos', unit:'un', price:2199.00, stock:8, minStock:5, desc:'UHD IPS' },
+    { code:'PRD-005', name:'Cabo HDMI 2.1', category:'Cabos', unit:'m', price:12.90, stock:200, minStock:50, desc:'Ultra high speed' },
+    { code:'PRD-006', name:'Webcam Logitech C920', category:'Periféricos', unit:'un', price:449.00, stock:3, minStock:10, desc:'Full HD 1080p' },
+    { code:'PRD-007', name:'SSD Samsung 1TB NVMe', category:'Armazenamento', unit:'un', price:549.90, stock:56, minStock:15, desc:'M.2 PCIe 4.0' },
+    { code:'PRD-008', name:'Fio de Cobre 2.5mm', category:'Fios', unit:'kg', price:42.50, stock:120, minStock:30, desc:'Fio elétrico flexível' },
+  ];
+  demos.forEach(p => db.products.push({ ...p, id: db.nextProductId++ }));
+
+  const now = Date.now(), d = 86400000;
+  [
+    [1,'entry',10,-6,'Fornecedor: Dell Brasil | NF: NF-2024-0301'],
+    [2,'exit',5,-5,'Venda | Resp: João Silva'],
+    [3,'entry',20,-5,'Fornecedor: Keychron | NF: NF-2024-0302'],
+    [6,'exit',7,-4,'Venda | Resp: Maria Santos'],
+    [5,'entry',100,-4,'Fornecedor: CabosBR | NF: NF-2024-0305'],
+    [4,'entry',5,-3,'Fornecedor: LG | NF: NF-2024-0310'],
+    [7,'exit',12,-3,'Venda | Resp: Pedro Lima'],
+    [1,'exit',3,-2,'Venda | Resp: Ana Costa'],
+    [8,'entry',30,-2,'Fornecedor: ElétricaPro | NF: NF-2024-0315'],
+    [2,'exit',10,-1,'Venda | Resp: João Silva'],
+    [3,'exit',3,-1,'Uso interno | Resp: TI'],
+    [6,'exit',2,0,'Venda | Resp: Maria Santos'],
+    [7,'entry',20,0,'Fornecedor: Samsung | NF: NF-2024-0320'],
+  ].forEach(([pid,t,q,dd,det]) => {
+    db.movements.push({ id: db.nextMovementId++, productId: pid, type: t, qty: q, date: now + dd*d, detail: det });
+  });
+  save(db);
+}
+
+const fmtC = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+const fmtDate = ts => new Date(ts).toLocaleDateString('pt-BR');
+const fmtDT = ts => new Date(ts).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' });
+const genCode = () => 'PRD-' + String(db.nextProductId).padStart(3,'0');
+
+function toast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<strong>${type==='success'?'✓':type==='error'?'✗':'ℹ'}</strong> ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 2800);
+}
+
+function stockStatus(p) {
+  if (p.stock <= 0) return { label:'Sem estoque', cls:'stock-low', badge:'badge-exit' };
+  if (p.stock <= p.minStock) return { label:'Baixo', cls:'stock-low', badge:'badge-exit' };
+  if (p.stock <= p.minStock * 1.5) return { label:'Atenção', cls:'stock-warn', badge:'badge-warn' };
+  return { label:'Normal', cls:'stock-ok', badge:'badge-entry' };
+}
+
+let currentPage = 'dashboard';
+
+function showPage(page) {
+  currentPage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const nb = document.querySelector(`.nav-item[data-page="${page}"]`);
+  if (nb) nb.classList.add('active');
+
+  const fab = document.getElementById('fabBtn');
+  fab.classList.remove('show');
+  if (page === 'products') { fab.classList.add('show'); fab.onclick = () => openProductModal(); }
+  if (page === 'entries') { fab.classList.add('show'); fab.onclick = () => document.getElementById('entryProduct').focus(); }
+  if (page === 'exits') { fab.classList.add('show'); fab.onclick = () => document.getElementById('exitProduct').focus(); }
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  switch(page) {
+    case 'dashboard': renderDashboard(); break;
+    case 'products': renderProducts(); break;
+    case 'entries': renderEntries(); break;
+    case 'exits': renderExits(); break;
+    case 'movements': renderMovements(); break;
+    case 'reports': renderReports(); break;
+  }
+}
+
+function renderDashboard() {
+  const tp = db.products.length;
+  const ts = db.products.reduce((s,p) => s+p.stock, 0);
+  const sv = db.products.reduce((s,p) => s+p.stock*p.price, 0);
+  const low = db.products.filter(p => p.stock <= p.minStock).length;
+
+  document.getElementById('dashStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Produtos</div><div class="stat-value">${tp}</div><div class="stat-sub">cadastrados</div></div>
+    <div class="stat-card"><div class="stat-label">Em Estoque</div><div class="stat-value">${ts.toLocaleString('pt-BR')}</div><div class="stat-sub">itens totais</div></div>
+    <div class="stat-card"><div class="stat-label">Valor Total</div><div class="stat-value" style="font-size:1.1rem">${fmtC(sv)}</div><div class="stat-sub">em mercadorias</div></div>
+    <div class="stat-card"><div class="stat-label">Estoque Baixo</div><div class="stat-value" style="color:${low?'var(--danger-bright)':'var(--accent-bright)'}">${low}</div><div class="stat-sub ${low?'negative':'positive'}">${low?'produto(s)':'tudo ok'}</div></div>
+  `;
+
+  const recent = [...db.movements].sort((a,b) => b.date - a.date).slice(0,6);
+  if (!recent.length) {
+    document.getElementById('dashMovements').innerHTML = '<div class="empty-state"><p>Sem movimentações</p></div>';
+  } else {
+    document.getElementById('dashMovements').innerHTML = '<div class="card-list">' + recent.map(m => {
+      const p = db.products.find(x => x.id === m.productId);
+      const u = p ? unitInfo(p.unit) : unitInfo('un');
+      return `<div class="card-item">
+        <div class="card-item-top">
+          <span class="card-item-title">${p?p.name:'—'}</span>
+          <span class="badge ${m.type==='entry'?'badge-entry':'badge-exit'}">${m.type==='entry'?'+':'−'}${u.format(m.qty)} ${u.short}</span>
+        </div>
+        <div class="card-item-bottom">
+          <span class="date-text">${fmtDT(m.date)}</span>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  const lowItems = db.products.filter(p => p.stock <= p.minStock).sort((a,b) => a.stock - b.stock);
+  document.getElementById('lowStockList').innerHTML = lowItems.length
+    ? lowItems.map(p => {
+        const u = unitInfo(p.unit);
+        return `<li><span class="top-rank">${p.code}</span><span class="top-name">${p.name}</span><span class="stock-level ${stockStatus(p).cls}">${formatStock(p.stock, p.unit)}</span></li>`;
+      }).join('')
+    : '<div class="empty-state" style="padding:24px"><p>Estoque ok!</p></div>';
+}
+
+function renderProducts() {
+  const search = document.getElementById('searchProducts').value.toLowerCase();
+  const catF = document.getElementById('filterCategory').value;
+
+  const cats = [...new Set(db.products.map(p => p.category).filter(Boolean))].sort();
+  const catSel = document.getElementById('filterCategory');
+  const cur = catSel.value;
+  catSel.innerHTML = '<option value="">Todas categorias</option>' + cats.map(c => `<option value="${c}" ${c===cur?'selected':''}>${c}</option>`).join('');
+  document.getElementById('categoryList').innerHTML = cats.map(c => `<option value="${c}">`).join('');
+
+  let list = db.products.filter(p => {
+    const ms = !search || p.name.toLowerCase().includes(search) || p.code.toLowerCase().includes(search) || p.category.toLowerCase().includes(search);
+    const mc = !catF || p.category === catF;
+    return ms && mc;
+  });
+
+  if (!list.length) {
+    document.getElementById('productsList').innerHTML = `<div class="empty-state"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg><p>Nenhum produto</p><small>Toque + para adicionar</small></div>`;
+    return;
+  }
+
+  document.getElementById('productsList').innerHTML = '<div class="card-list">' + list.map(p => {
+    const s = stockStatus(p);
+    const u = unitInfo(p.unit);
+    return `<div class="card-item">
+      <div class="card-item-top">
+        <div style="flex:1;min-width:0">
+          <div class="card-item-title">${p.name}</div>
+          <div class="card-item-sub">${p.code} · ${p.category}</div>
+        </div>
+        <span class="badge ${s.badge}">${s.label}</span>
+      </div>
+      <div class="card-item-bottom">
+        <div class="card-item-field">
+          <span class="card-item-field-label">Preço</span>
+          <span class="card-item-field-value">${fmtC(p.price)}</span>
+        </div>
+        <div class="card-item-field">
+          <span class="card-item-field-label">Estoque</span>
+          <span class="card-item-field-value stock-level ${s.cls}">${formatStock(p.stock, p.unit)}</span>
+        </div>
+        <div class="card-item-field">
+          <span class="card-item-field-label">Mínimo</span>
+          <span class="card-item-field-value" style="color:var(--warning)">${formatStock(p.minStock, p.unit)}</span>
+        </div>
+        <div class="card-item-field">
+          <span class="card-item-field-label">Unidade</span>
+          <span class="badge badge-unit">${u.label} (${u.short})</span>
+        </div>
+      </div>
+      <div class="card-item-actions">
+        <button class="btn btn-secondary btn-sm" onclick="editProduct(${p.id})" style="flex:1">
+          <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Editar
+        </button>
+        <button class="btn-icon" onclick="deleteProduct(${p.id})">
+          <svg width="16" height="16" fill="none" stroke="var(--danger-bright)" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function updateUnitLabels() {
+  const unit = document.getElementById('prodUnit').value;
+  const u = unitInfo(unit);
+  document.getElementById('prodStockLabel').textContent = `Estoque Atual (${u.short})`;
+  document.getElementById('prodMinStockLabel').textContent = `Estoque Mínimo (${u.short})`;
+  document.getElementById('prodStock').step = unit === 'un' ? '1' : 'any';
+  document.getElementById('prodMinStock').step = unit === 'un' ? '1' : 'any';
+}
+
+document.getElementById('prodUnit').addEventListener('change', updateUnitLabels);
+
+function openProductModal(product = null) {
+  document.getElementById('editProductId').value = product ? product.id : '';
+  document.getElementById('productModalTitle').textContent = product ? 'Editar Produto' : 'Novo Produto';
+  document.getElementById('prodCode').value = product ? product.code : genCode();
+  document.getElementById('prodName').value = product ? product.name : '';
+  document.getElementById('prodCategory').value = product ? product.category : '';
+  document.getElementById('prodUnit').value = product ? (product.unit || 'un') : 'un';
+  document.getElementById('prodPrice').value = product ? product.price : '';
+  document.getElementById('prodStock').value = product ? product.stock : '';
+  document.getElementById('prodMinStock').value = product ? product.minStock : '';
+  document.getElementById('prodDesc').value = product ? (product.desc||'') : '';
+  updateUnitLabels();
+  document.getElementById('productModal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => document.getElementById('prodName').focus(), 300);
+}
+
+function closeProductModal() {
+  document.getElementById('productModal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function saveProduct() {
+  const id = document.getElementById('editProductId').value;
+  const code = document.getElementById('prodCode').value.trim();
+  const name = document.getElementById('prodName').value.trim();
+  const category = document.getElementById('prodCategory').value.trim();
+  const unit = document.getElementById('prodUnit').value;
+  const price = parseFloat(document.getElementById('prodPrice').value) || 0;
+  const stock = parseFloat(document.getElementById('prodStock').value) || 0;
+  const minStock = parseFloat(document.getElementById('prodMinStock').value) || 0;
+  const desc = document.getElementById('prodDesc').value.trim();
+
+  if (!name) { toast('Informe o nome do produto', 'error'); return; }
+
+  if (id) {
+    const i = db.products.findIndex(p => p.id == id);
+    if (i !== -1) db.products[i] = { ...db.products[i], code, name, category, unit, price, stock, minStock, desc };
+    toast('Produto atualizado');
+  } else {
+    db.products.push({ id: db.nextProductId++, code, name, category, unit, price, stock, minStock, desc });
+    toast('Produto cadastrado');
+  }
+  save(db);
+  closeProductModal();
+  renderProducts();
+}
+
+function editProduct(id) {
+  const p = db.products.find(x => x.id === id);
+  if (p) openProductModal(p);
+}
+
+function deleteProduct(id) {
+  const p = db.products.find(x => x.id === id);
+  if (!p) return;
+  if (!confirm(`Excluir "${p.name}"?`)) return;
+  db.products = db.products.filter(x => x.id !== id);
+  save(db);
+  toast('Produto excluído', 'info');
+  renderProducts();
+}
+
+function updateSelects() {
+  const opts = '<option value="">Selecione...</option>' + db.products.map(p => {
+    const u = unitInfo(p.unit);
+    return `<option value="${p.id}">${p.code} — ${p.name} (${u.format(p.stock)} ${u.short})</option>`;
+  }).join('');
+  document.getElementById('entryProduct').innerHTML = opts;
+  document.getElementById('exitProduct').innerHTML = opts;
+}
+
+function registerEntry() {
+  const pid = parseInt(document.getElementById('entryProduct').value);
+  const qty = parseFloat(document.getElementById('entryQty').value);
+  const sup = document.getElementById('entrySupplier').value.trim();
+  const inv = document.getElementById('entryInvoice').value.trim();
+  const note = document.getElementById('entryNote').value.trim();
+
+  if (!pid) { toast('Selecione um produto', 'error'); return; }
+  if (!qty || qty <= 0) { toast('Quantidade inválida', 'error'); return; }
+
+  const p = db.products.find(x => x.id === pid);
+  if (!p) return;
+  p.stock += qty;
+
+  const det = [sup&&`Fornecedor: ${sup}`, inv&&`NF: ${inv}`, note].filter(Boolean).join(' | ') || 'Entrada';
+  db.movements.push({ id: db.nextMovementId++, productId: pid, type:'entry', qty, date: Date.now(), detail: det });
+  save(db);
+
+  const u = unitInfo(p.unit);
+  toast(`+${u.format(qty)} ${u.short} — ${p.name}`);
+  document.getElementById('entryQty').value = '';
+  document.getElementById('entrySupplier').value = '';
+  document.getElementById('entryInvoice').value = '';
+  document.getElementById('entryNote').value = '';
+  renderEntries();
+}
+
+function renderEntries() {
+  updateSelects();
+  const list = db.movements.filter(m => m.type === 'entry').sort((a,b) => b.date - a.date);
+  if (!list.length) {
+    document.getElementById('entriesList').innerHTML = '<div class="empty-state"><p>Nenhuma entrada</p></div>';
+    return;
+  }
+  document.getElementById('entriesList').innerHTML = '<div class="card-list">' + list.map(m => {
+    const p = db.products.find(x => x.id === m.productId);
+    const u = p ? unitInfo(p.unit) : unitInfo('un');
+    return `<div class="card-item">
+      <div class="card-item-top">
+        <span class="card-item-title">${p?p.name:'—'}</span>
+        <span class="badge badge-entry">+${u.format(m.qty)} ${u.short}</span>
+      </div>
+      <div class="card-item-bottom">
+        <span class="date-text">${fmtDT(m.date)}</span>
+        <span class="detail-text" style="flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.detail}</span>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function registerExit() {
+  const pid = parseInt(document.getElementById('exitProduct').value);
+  const qty = parseFloat(document.getElementById('exitQty').value);
+  const reason = document.getElementById('exitReason').value;
+  const resp = document.getElementById('exitResponsible').value.trim();
+  const note = document.getElementById('exitNote').value.trim();
+
+  if (!pid) { toast('Selecione um produto', 'error'); return; }
+  if (!qty || qty <= 0) { toast('Quantidade inválida', 'error'); return; }
+
+  const p = db.products.find(x => x.id === pid);
+  if (!p) return;
+  const u = unitInfo(p.unit);
+  if (qty > p.stock) { toast(`Estoque insuficiente (${u.format(p.stock)} ${u.short})`, 'error'); return; }
+
+  p.stock -= qty;
+  const det = [reason, resp&&`Resp: ${resp}`, note].filter(Boolean).join(' | ');
+  db.movements.push({ id: db.nextMovementId++, productId: pid, type:'exit', qty, date: Date.now(), detail: det });
+  save(db);
+  toast(`−${u.format(qty)} ${u.short} — ${p.name}`);
+  document.getElementById('exitQty').value = '';
+  document.getElementById('exitResponsible').value = '';
+  document.getElementById('exitNote').value = '';
+  renderExits();
+}
+
+function renderExits() {
+  updateSelects();
+  const list = db.movements.filter(m => m.type === 'exit').sort((a,b) => b.date - a.date);
+  if (!list.length) {
+    document.getElementById('exitsList').innerHTML = '<div class="empty-state"><p>Nenhuma saída</p></div>';
+    return;
+  }
+  document.getElementById('exitsList').innerHTML = '<div class="card-list">' + list.map(m => {
+    const p = db.products.find(x => x.id === m.productId);
+    const u = p ? unitInfo(p.unit) : unitInfo('un');
+    const parts = m.detail.split('|').map(s => s.trim());
+    return `<div class="card-item">
+      <div class="card-item-top">
+        <span class="card-item-title">${p?p.name:'—'}</span>
+        <span class="badge badge-exit">−${u.format(m.qty)} ${u.short}</span>
+      </div>
+      <div class="card-item-bottom">
+        <span class="date-text">${fmtDT(m.date)}</span>
+        <span class="badge-cat">${parts[0]||''}</span>
+        ${parts[1]?`<span class="detail-text">${parts[1]}</span>`:''}
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function renderMovements() {
+  const search = document.getElementById('searchMovements').value.toLowerCase();
+  const typeF = document.getElementById('filterMovementType').value;
+  const dateF = document.getElementById('filterMovementDate').value;
+
+  let list = [...db.movements].sort((a,b) => b.date - a.date);
+  if (typeF) list = list.filter(m => m.type === typeF);
+  if (dateF) {
+    const now = Date.now(), d = 86400000;
+    const cuts = { today: now-d, week: now-7*d, month: now-30*d };
+    if (cuts[dateF]) list = list.filter(m => m.date >= cuts[dateF]);
+  }
+  if (search) list = list.filter(m => {
+    const p = db.products.find(x => x.id === m.productId);
+    return (p?p.name.toLowerCase():'').includes(search) || m.detail.toLowerCase().includes(search);
+  });
+
+  if (!list.length) {
+    document.getElementById('movementsList').innerHTML = '<div class="empty-state"><p>Nenhuma movimentação</p></div>';
+    return;
+  }
+
+  document.getElementById('movementsList').innerHTML = '<div class="card-list">' + list.map(m => {
+    const p = db.products.find(x => x.id === m.productId);
+    const u = p ? unitInfo(p.unit) : unitInfo('un');
+    return `<div class="card-item">
+      <div class="card-item-top">
+        <span class="card-item-title">${p?p.name:'Produto removido'}</span>
+        <span class="badge ${m.type==='entry'?'badge-entry':'badge-exit'}" style="font-size:0.8rem">${m.type==='entry'?'+':'−'}${u.format(m.qty)} ${u.short}</span>
+      </div>
+      <div class="card-item-bottom">
+        <span class="date-text">${fmtDT(m.date)}</span>
+        <span class="detail-text" style="flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${m.detail}</span>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function exportCSV() {
+  let csv = 'Data,Tipo,Produto,Quantidade,Unidade,Detalhes\n';
+  [...db.movements].sort((a,b) => b.date-a.date).forEach(m => {
+    const p = db.products.find(x => x.id === m.productId);
+    const u = p ? unitInfo(p.unit) : unitInfo('un');
+    csv += `"${fmtDT(m.date)}","${m.type==='entry'?'Entrada':'Saída'}","${p?p.name:''}","${m.qty}","${u.short}","${m.detail}"\n`;
+  });
+  const blob = new Blob(['\ufeff'+csv], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `stockflow_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  toast('CSV exportado');
+}
+
+function renderReports() {
+  const te = db.movements.filter(m => m.type==='entry').reduce((s,m) => s+m.qty, 0);
+  const tx = db.movements.filter(m => m.type==='exit').reduce((s,m) => s+m.qty, 0);
+  const sv = db.products.reduce((s,p) => s+p.stock*p.price, 0);
+  const cats = [...new Set(db.products.map(p => p.category))].length;
+
+  document.getElementById('reportStats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">Entradas</div><div class="stat-value" style="color:var(--accent-bright)">${te.toLocaleString('pt-BR')}</div><div class="stat-sub">itens</div></div>
+    <div class="stat-card"><div class="stat-label">Saídas</div><div class="stat-value" style="color:var(--danger-bright)">${tx.toLocaleString('pt-BR')}</div><div class="stat-sub">itens</div></div>
+    <div class="stat-card"><div class="stat-label">Valor Estoque</div><div class="stat-value" style="font-size:1rem">${fmtC(sv)}</div><div class="stat-sub">total</div></div>
+    <div class="stat-card"><div class="stat-label">Categorias</div><div class="stat-value" style="color:var(--purple)">${cats}</div><div class="stat-sub">tipos</div></div>
+  `;
+
+  const now = new Date(); now.setHours(23,59,59,999);
+  const days = [];
+  for (let i=6; i>=0; i--) {
+    const ds = new Date(now); ds.setDate(ds.getDate()-i); ds.setHours(0,0,0,0);
+    const de = new Date(ds); de.setHours(23,59,59,999);
+    const e = db.movements.filter(m => m.type==='entry' && m.date>=ds.getTime() && m.date<=de.getTime()).reduce((s,m) => s+m.qty, 0);
+    const x = db.movements.filter(m => m.type==='exit' && m.date>=ds.getTime() && m.date<=de.getTime()).reduce((s,m) => s+m.qty, 0);
+    days.push({ label: ds.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit'}), entries:e, exits:x });
+  }
+  const maxV = Math.max(...days.map(d => Math.max(d.entries, d.exits)), 1);
+  document.getElementById('chartDaily').innerHTML = days.map(d => {
+    const eh = (d.entries/maxV)*130, xh = (d.exits/maxV)*130;
+    return `<div class="bar-group"><div style="display:flex;gap:3px;align-items:flex-end;height:100%;width:100%"><div class="bar bar-entry" style="height:${eh}px;flex:1"></div><div class="bar bar-exit" style="height:${xh}px;flex:1"></div></div><div class="bar-label">${d.label}</div></div>`;
+  }).join('');
+
+  const cd = {};
+  db.products.forEach(p => { if(!cd[p.category]) cd[p.category]={stock:0,value:0,count:0}; cd[p.category].stock+=p.stock; cd[p.category].value+=p.stock*p.price; cd[p.category].count++; });
+  const sorted = Object.entries(cd).sort((a,b) => b[1].value - a[1].value);
+  const mV = sorted.length ? sorted[0][1].value : 1;
+  const catColors = ['var(--accent-bright)','var(--info-bright)','var(--warning-bright)','var(--purple)','var(--pink)','var(--cyan)'];
+  document.getElementById('categoryReport').innerHTML = sorted.map(([c,d],i) => {
+    const pct = (d.value/mV)*100;
+    const col = catColors[i % catColors.length];
+    return `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:0.82rem;font-weight:700;color:#fff">${c}</span><span style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:${col};font-weight:700">${fmtC(d.value)}</span></div><div style="height:5px;background:var(--surface-3);border-radius:3px;overflow:hidden"><div style="height:100%;width:${pct}%;background:linear-gradient(90deg,${col},${col});border-radius:3px;box-shadow:0 0 8px ${col}40"></div></div><div style="font-size:0.68rem;color:var(--text-muted);margin-top:3px;font-weight:600">${d.count} prod</div></div>`;
+  }).join('') || '<div class="empty-state" style="padding:16px"><p>Sem dados</p></div>';
+
+  function topN(type, el) {
+    const m = {};
+    db.movements.filter(x => x.type===type).forEach(x => { m[x.productId]=(m[x.productId]||0)+x.qty; });
+    const s = Object.entries(m).map(([id,q]) => ({p:db.products.find(x=>x.id===parseInt(id)),q})).filter(x=>x.p).sort((a,b)=>b.q-a.q).slice(0,5);
+    document.getElementById(el).innerHTML = s.length ? s.map((x,i) => {
+      const u = unitInfo(x.p.unit);
+      return `<li><span class="top-rank">#${i+1}</span><span class="top-name">${x.p.name}</span><span class="top-qty" style="color:${type==='entry'?'var(--accent-bright)':'var(--danger-bright)'}">${type==='entry'?'+':'−'}${u.format(x.q)} ${u.short}</span></li>`;
+    }).join('') : '<div class="empty-state" style="padding:16px"><p>Sem dados</p></div>';
+  }
+  topN('entry','topEntries');
+  topN('exit','topExits');
+
+  const svd = {};
+  db.products.forEach(p => { svd[p.category]=(svd[p.category]||0)+p.stock*p.price; });
+  const total = Object.values(svd).reduce((s,v) => s+v, 0);
+  const ss = Object.entries(svd).sort((a,b) => b[1]-a[1]);
+  const sColors = ['var(--accent-bright)','var(--info-bright)','var(--warning-bright)','var(--danger-bright)','var(--purple)','var(--pink)'];
+  document.getElementById('stockValueReport').innerHTML = `<div style="font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:600;margin-bottom:14px;color:#fff">${fmtC(total)}</div>` + ss.map(([c,v],i) => {
+    const pct = total ? ((v/total)*100).toFixed(1) : 0;
+    const col = sColors[i%sColors.length];
+    return `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="width:10px;height:10px;border-radius:3px;background:${col};flex-shrink:0;box-shadow:0 0 6px ${col}50"></div><span style="flex:1;font-size:0.82rem;font-weight:600;color:#fff">${c}</span><span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:${col};font-weight:700">${pct}%</span><span style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--text-muted);font-weight:600">${fmtC(v)}</span></div>`;
+  }).join('');
+}
+
+const now = new Date();
+document.getElementById('currentDate').textContent = now.toLocaleDateString('pt-BR', { weekday:'short', day:'2-digit', month:'short' });
+
+renderDashboard();
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProductModal(); });
+document.getElementById('productModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeProductModal(); });
+</script>
+</body>
+</html>
